@@ -4,6 +4,7 @@ import glob
 import shutil
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
+from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.document_loaders import DirectoryLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -15,7 +16,7 @@ db_name = "vector_db"
 embeddings = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
 
 
-def main() -> None:
+def fetch_documents() -> list[Document]:
     # Load in everything in the knowledgebase using LangChain's loaders
     folders = glob.glob("knowledge-base/*")
 
@@ -29,13 +30,19 @@ def main() -> None:
             documents.append(doc)
 
     print(f"Loaded {len(documents)} documents")
+    return documents
 
+
+def create_chunks(documents: list[Document]) -> list[Document]:
     # Divide into chunks using the RecursiveCharacterTextSplitter
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
     chunks = text_splitter.split_documents(documents)
 
     print(f"Divided into {len(chunks)} chunks")
+    return chunks
 
+
+def create_embeddings(chunks: list[Document]) -> Chroma:
     # Delete the whole database folder before rebuilding. Chroma's delete_collection()
     # leaves the old index folder on disk, so a new one would pile up on every run.
     if os.path.exists(db_name):
@@ -43,7 +50,10 @@ def main() -> None:
 
     vectorstore = Chroma.from_documents(documents=chunks, embedding=embeddings, persist_directory=db_name)
     print(f"Vectorstore created with {vectorstore._collection.count()} chunks")
+    return vectorstore
 
 
 if __name__ == "__main__":
-    main()
+    documents = fetch_documents()
+    chunks = create_chunks(documents)
+    create_embeddings(chunks)
