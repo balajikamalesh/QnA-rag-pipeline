@@ -123,3 +123,15 @@ S10	Markdown	500	        100	            text-embedding-3-large	10	            S
 
 ## Best overall pick
 - S9
+
+=======================================AFTER ADVANCED RAG=====================================
+
+### S10 - 161 chunks
+- **Retrieval Evaluation**
+  - MRR: 0.9560
+  - nDCG: 0.9479
+  - Keyword Coverage: 98.8%
+- **Answer Evaluation**
+  - Accuracy: 4.56/5
+  - Completeness: 4.55/5
+  - Relevance: 4.70/5
