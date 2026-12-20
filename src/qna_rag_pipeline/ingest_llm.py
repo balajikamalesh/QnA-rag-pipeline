@@ -38,3 +38,18 @@ class Chunk(BaseModel):
 
 class Chunks(BaseModel):
     chunks: list[Chunk]
+
+
+def fetch_documents():
+    """A homemade version of the LangChain DirectoryLoader"""
+
+    documents = []
+
+    for folder in sorted(KNOWLEDGE_BASE_PATH.iterdir()):
+        doc_type = folder.name
+        for file in sorted(folder.rglob("*.md")):
+            with open(file, "r", encoding="utf-8") as f:
+                documents.append({"type": doc_type, "source": file.relative_to(ROOT).as_posix(), "text": f.read()})
+
+    print(f"Loaded {len(documents)} documents")
+    return documents
