@@ -1,3 +1,4 @@
+import shutil
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from openai import OpenAI
@@ -111,7 +112,28 @@ def create_chunks(documents):
     return chunks
 
 
+def create_embeddings(chunks):
+    texts = [chunk.page_content for chunk in chunks]
+    vectors = []
+    for i in range(0, len(texts), 100):
+        emb = openai.embeddings.create(model=embedding_model, input=texts[i:i + 100]).data
+        vectors.extend(e.embedding for e in emb)
+
+    # Delete the old database only once the new embeddings are ready
+    if Path(DB_NAME).exists():
+        shutil.rmtree(DB_NAME)
+
+    chroma = PersistentClient(path=DB_NAME)
+    collection = chroma.create_collection(collection_name)
+
+    ids = [str(i) for i in range(len(chunks))]
+    metas = [chunk.metadata for chunk in chunks]
+
+    collection.add(ids=ids, embeddings=vectors, documents=texts, metadatas=metas)
+    print(f"Vectorstore created with {collection.count()} chunks")
+
+
 if __name__ == "__main__":
     documents = fetch_documents()
     chunks = create_chunks(documents)
-    print(f"Created {len(chunks)} chunks")
+    create_embeddings(chunks)
